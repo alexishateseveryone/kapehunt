@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KapeHunt! | Coffee Radar</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2C1E16">
+    <style>
+        :root {
+            --espresso: #2C1E16;
+            --mocha: #4B382A;
+            --latte: #D5CEA3;
+            --cream: #E5E5CB;
+            --white: #FFFFFF;
+            --bg-light: #F9F7F2;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: #F9F7F2;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-shell {
+            width: 100vw;
+            max-width: 430px;
+            min-height: 100vh;
+            background: var(--bg-light);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        header {
+            background: var(--espresso);
+            padding: 30px 20px 40px;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .search-box {
+            background: var(--white);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            padding: 5px 15px;
+            margin-top: 15px;
+        }
+
+        .search-box input {
+            border: none;
+            padding: 12px;
+            width: 100%;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .content { padding: 20px; flex-grow: 1; }
+
+        /* Scanning Radar Indicator */
+        #radar-loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 0;
+        }
+
+        .radar-pulse {
+            width: 80px;
+            height: 80px;
+            background: var(--latte);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .radar-pulse::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--latte);
+            border-radius: 50%;
+            animation: pulse-ring 1.5s infinite ease-out;
+        }
+
+        @keyframes pulse-ring {
+            from { transform: scale(1); opacity: 1; }
+            to { transform: scale(2.5); opacity: 0; }
+        }
+
+        /* Card Animation */
+        .cafe-card {
+            background: var(--white);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: 1px solid var(--cream);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: card-appear 0.5s forwards ease-out;
+        }
+
+        @keyframes card-appear {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .wave-container {
+            height: 140px;
+            background: #3d2b1f;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .liquid-wave {
+            position: absolute;
+            bottom: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(213, 206, 163, 0.15);
+            border-radius: 42%;
+            animation: rotate-wave 8s infinite linear;
+        }
+
+        @keyframes rotate-wave { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .cafe-info { padding: 15px; }
+        .cafe-info h4 { margin: 0; font-size: 17px; color: var(--espresso); }
+
+        /* Pagination */
+        .pagination {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: var(--white);
+            border-top: 1px solid var(--cream);
+            position: sticky;
+            bottom: 0;
+        }
+
+        .btn-pag {
+            background: var(--espresso);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-pag:disabled { opacity: 0.3; }
+
+        /* Modals Generic */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Bottom Drawer for Details */
+        .modal.drawer { align-items: flex-end; }
+        .drawer .modal-content {
+            border-top-left-radius: 25px;
+            border-top-right-radius: 25px;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        /* Pop-up for Welcome */
+        .modal.popup { padding: 20px; }
+        .popup .modal-content {
+            border-radius: 25px;
+            text-align: center;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal-content {
+            background: var(--white);
+            width: 100%;
+            max-width: 430px;
+            padding: 30px 25px;
+            position: relative;
+        }
+
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .btn-action {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            text-align: center;
+            font-weight: bold;
+            border-radius: 15px;
+            text-decoration: none;
+            margin-bottom: 10px;
+            font-size: 16px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-track { background: var(--espresso); color: white; }
+        .btn-close { background: #eee; color: var(--espresso); }
+        .btn-welcome { background: var(--mocha); color: white; margin-top: 15px; }
+
+        .welcome-icon {
+            font-size: 50px;
+            color: var(--mocha);
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <header>
+        <div style="color: var(--latte); font-size: 11px; letter-spacing: 1px;"><i class="bi bi-broadcast"></i> SEARCHING 5KM RADIUS</div>
+        <h2 style="color: white; margin: 5px 0 0 0;">KapeHunt!</h2>
+        
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="searchInput" placeholder="Filter current list...">
+        </div>
+    </header>
+
+    <main class="content" id="cafe-list">
+        <div id="radar-loader">
+            <div class="radar-pulse">
+                <i class="bi bi-cup-hot-fill" style="font-size: 30px; color: var(--espresso);"></i>
+            </div>
+            <p style="margin-top: 25px; color: var(--mocha); font-weight: 600;">Hanapin kolang mga kape dito...</p>
+        </div>
+    </main>
+
+    <footer class="pagination" id="pag-footer">
+        <button class="btn-pag" id="prevBtn" onclick="changePage(-1)">Prev</button>
+        <span id="pageInfo" style="font-weight: bold; color: var(--mocha); font-size: 13px;">Page 1</span>
+        <button class="btn-pag" id="nextBtn" onclick="changePage(1)">Next</button>
+    </footer>
+</div>
+
+<div id="welcomeModal" class="modal popup" style="display: flex;">
+    <div class="modal-content">
+        <div class="welcome-icon"><i class="bi bi-cup-straw"></i></div>
+        <h2 style="color: var(--espresso); margin: 0;">Uy, Kape tayo!</h2>
+        <p style="color: #555; line-height: 1.5; margin: 15px 0;">
+            Welcome sa <b>KapeHunt!</b> <br>
+            Libreng coffee finder 'to para sa mga laging puyat. I-scan lang natin yung 5km radius mo para makita natin ang pinaka-malapit na kapehan.-aj
+        </p>
+        <button class="btn-action btn-welcome" onclick="closeWelcome()">G, Hanap na!</button>
+    </div>
+</div>
+
+<div id="cafeModal" class="modal drawer">
+    <div class="modal-content">
+        <h3 id="modalName" style="margin:0"></h3>
+        <p id="modalAddress" style="color: #666; font-size: 14px; margin: 10px 0 25px;"></p>
+        <button class="btn-action btn-track" id="mapsLinkBtn">START TRACKING</button>
+        <button class="btn-action btn-close" onclick="closeModal()">CLOSE GALLERY</button>
+    </div>
+</div>
+
+<script>
+    let allCafes = [];
+    let filteredCafes = [];
+    let currentPage = 1;
+    const itemsPerPage = 5;
+
+    // Show welcome on load
+    window.onload = () => {
+        // We start geolocation only after welcome or in background
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(position => {
+                fetchCafes(position.coords.latitude, position.coords.longitude);
+            });
+        }
+    };
+
+    function closeWelcome() {
+        document.getElementById('welcomeModal').style.display = 'none';
+    }
+
+    let retryCount = 0;
+    const maxRetries = 3;
+
+    async function fetchCafes(lat, lng) {
+        const query = `[out:json][timeout:25];nwr(around:5000,${lat},${lng})[~"amenity|shop"~"cafe|coffee"];out center;`;
+        const url = "https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query);
+        const container = document.getElementById('cafe-list');
+        
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error("Server Down");
+            
+            const data = await response.json();
+            allCafes = data.elements.filter((v,i,a)=>a.findIndex(t=>(t.id===v.id))===i);
+            filteredCafes = [...allCafes];
+            
+            document.getElementById('radar-loader').style.display = 'none';
+            document.getElementById('pag-footer').style.display = 'flex';
+            
+            retryCount = 0; // Reset on success
+            renderPage();
+        } catch (e) {
+            if (retryCount < maxRetries) {
+                retryCount++;
+                container.innerHTML = `
+                    <div style="text-align:center; padding:60px 0;">
+                        <div class="spinner-border text-primary"></div>
+                        <p style="color:var(--mocha); font-weight:600; margin-top:20px;">
+                            Nag-error yung radar (Attempt ${retryCount}/${maxRetries})... <br>
+                            Wait lang, auto-refresh natin para sa'yo.
+                        </p>
+                    </div>`;
+                
+                // Auto-refresh after 3 seconds
+                setTimeout(() => fetchCafes(lat, lng), 3000);
+            } else {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:60px 0;">
+                        <i class="bi bi-exclamination-triangle" style="font-size:40px; color:red;"></i>
+                        <p style="color:var(--mocha); font-weight:600;">
+                            Ayaw talaga makuha. Check mo net mo or <br> try mo uli mamaya, lods.
+                        </p>
+                        <button class="btn-action btn-track" onclick="location.reload()">FORCE REFRESH</button>
+                    </div>`;
+            }
+        }
+    }
+
+    function renderPage() {
+        const container = document.getElementById('cafe-list');
+        container.innerHTML = ""; 
+        
+        const start = (currentPage - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+        const paginatedItems = filteredCafes.slice(start, end);
+
+        if (paginatedItems.length === 0) {
+            container.innerHTML = "<p style='text-align:center; padding:20px;'>Walang mahanap na kapehan. Lipat ka muna ng pwesto!</p>";
+            document.getElementById('pag-footer').style.display = 'none';
+            return;
+        }
+
+        paginatedItems.forEach((cafe, index) => {
+            const name = cafe.tags.name || "Secret Coffee Spot";
+            const addr = cafe.tags["addr:street"] || "Diyan lang sa tabi-tabi";
+            const lat = cafe.lat || cafe.center.lat;
+            const lon = cafe.lon || cafe.center.lon;
+
+            const card = document.createElement('div');
+            card.className = 'cafe-card';
+            card.style.animationDelay = `${index * 0.1}s`;
+            
+            card.onclick = () => openModal(name, addr, lat, lon);
+            card.innerHTML = `
+                <div class="wave-container">
+                    <div class="liquid-wave"></div>
+                    <i class="bi bi-cup-hot-fill"></i>
+                </div>
+                <div class="cafe-info">
+                    <h4>${name}</h4>
+                    <p><i class="bi bi-geo-alt"></i> ${addr}</p>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+        updatePaginationUI();
+    }
+
+    function updatePaginationUI() {
+        const totalPages = Math.ceil(filteredCafes.length / itemsPerPage);
+        document.getElementById('pageInfo').innerText = `Page ${currentPage} of ${totalPages || 1}`;
+        document.getElementById('prevBtn').disabled = currentPage === 1;
+        document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+        document.getElementById('pag-footer').style.display = totalPages > 0 ? 'flex' : 'none';
+    }
+
+    function changePage(step) {
+        currentPage += step;
+        renderPage();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        const val = e.target.value.toLowerCase();
+        filteredCafes = allCafes.filter(c => (c.tags.name || "").toLowerCase().includes(val));
+        currentPage = 1;
+        renderPage();
+    });
+
+    function openModal(name, addr, lat, lon) {
+        document.getElementById('modalName').innerText = name;
+        document.getElementById('modalAddress').innerText = addr;
+        document.getElementById('mapsLinkBtn').onclick = () => {
+            window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`, '_blank');
+        };
+        document.getElementById('cafeModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('cafeModal').style.display = 'none';
+    }
+
+    let deferredPrompt;
+const installBtn = document.createElement('button');
+installBtn.className = 'btn-action btn-welcome';
+installBtn.style.display = 'none';
+installBtn.innerHTML = '<i class="bi bi-download"></i> Install KapeHunt App';
+// Add it to your welcome modal or header
+document.querySelector('#welcomeModal .modal-content').appendChild(installBtn);
+
+// Register Service Worker for Vercel PWA
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+    // Prevent Chrome 67 and earlier from automatically showing the prompt
+    e.preventDefault();
+    // Stash the event so it can be triggered later.
+    deferredPrompt = e;
+    // Update UI to notify the user they can add to home screen
+    installBtn.style.display = 'block';
+
+    installBtn.addEventListener('click', () => {
+        // Show the prompt
+        deferredPrompt.prompt();
+        // Wait for the user to respond to the prompt
+        deferredPrompt.userChoice.then((choiceResult) => {
+            if (choiceResult.outcome === 'accepted') {
+                console.log('User accepted the install prompt');
+            }
+            deferredPrompt = null;
+            installBtn.style.display = 'none';
+        });
+    });
+});
+
+// Hide button if already installed
+window.addEventListener('appinstalled', () => {
+    installBtn.style.display = 'none';
+    console.log('KapeHunt installed!');
+});
+</script>
+
+</body>
+</html>

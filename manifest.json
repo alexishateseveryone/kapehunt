@@ -1,0 +1,15 @@
+{
+  "name": "KapeHunt! Coffee Radar",
+  "short_name": "KapeHunt",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F9F7F2",
+  "theme_color": "#2C1E16",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/924/924514.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
