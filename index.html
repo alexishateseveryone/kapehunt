@@ -249,7 +249,7 @@
             const lat = cafe.lat || (cafe.center ? cafe.center.lat : 0);
             const lon = cafe.lon || (cafe.center ? cafe.center.lon : 0);
             const name = cafe.tags.name || "Kapehan";
-            const addr = cafe.tags["addr:street"] || "Nearby Location";
+            const addr = cafe.tags["addr:street"] || "Basta alam ko malapit lang yan eh";
 
             card.onclick = () => openModal(name, addr, lat, lon);
             card.innerHTML = `
